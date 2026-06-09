@@ -1,0 +1,60 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: hengshui_db
+    command: --default-authentication-plugin=mysql_native_password --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: hengshui_travel
+      MYSQL_USER: travel_user
+      MYSQL_PASSWORD: travel_pass
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./backend/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./backend/my.cnf:/etc/mysql/conf.d/my.cnf
+    networks:
+      - hengshui_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    container_name: hengshui_backend
+    ports:
+      - "8871:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_NAME: hengshui_travel
+      DB_USER: travel_user
+      DB_PASSWORD: travel_pass
+    volumes:
+      - ./backend:/var/www/html
+    networks:
+      - hengshui_network
+
+  frontend:
+    build: ./frontend
+    container_name: hengshui_frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    environment:
+      REACT_APP_API_URL: http://localhost:8871
+    networks:
+      - hengshui_network
+
+networks:
+  hengshui_network:
+    driver: bridge
+
+volumes:
+  db_data:

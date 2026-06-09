@@ -1,0 +1,13 @@
+node_modules/
+__pycache__/
+.venv/
+.git/
+.idea/
+.vscode/
+dist/
+build/
+*.log
+.DS_Store
+.env
+vendor/
+composer.phar
